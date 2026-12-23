@@ -5,7 +5,7 @@ import { getBackendBaseUrl } from "@/lib/axios";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Calendar, MapPin, Loader2, Info, Users, User, Clock, MessageSquare, Ticket, Download, Send, CheckCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Loader2, Info, Users, User, Clock, MessageSquare, Ticket, Download, Send, CheckCircle, Plus, Trash2, AlertTriangle } from "lucide-react";
 import MahasiswaLayout from "../../../../components/MahasiswaLayout";
 import api from "../../../../lib/api";
 import Swal from "sweetalert2";
@@ -50,21 +50,48 @@ export default function DetailEventPage() {
 
 
 
-  // Pre-fill form when user loads
+  // Pre-fill form when profile/user loads
   useEffect(() => {
-    if (user && participants.length === 1 && participants[0].nama_peserta === "") {
+    const profile = data?.mahasiswa_profile;
+    if ((profile || user) && participants.length === 1 && participants[0].nama_peserta === "") {
       const newParticipants = [...participants];
       newParticipants[0] = {
         ...newParticipants[0],
-        nama_peserta: user.name,
-        email_peserta: user.email || "",
+        nama_peserta: profile?.nama_lengkap || user?.name || "",
+        email_peserta: profile?.email || user?.email || "",
+        telepon_peserta: profile?.no_hp_mahasiswa && profile.no_hp_mahasiswa !== "-" ? profile.no_hp_mahasiswa : "",
+        jenis_kelamin: profile?.jenis_kelamin || "",
       };
       setParticipants(newParticipants);
     }
-  }, [user]);
+  }, [user, data]);
+
+  const showIncompleteProfileAlert = () => {
+    const missingList = data?.missing_fields?.length
+      ? `Data yang belum diisi: <b>${data.missing_fields.join(", ")}</b>.`
+      : "Beberapa data profil Anda masih kosong.";
+    Swal.fire({
+      icon: "warning",
+      title: "Profil Belum Lengkap",
+      html: `Anda harus melengkapi profil mahasiswa terlebih dahulu sebelum dapat mendaftar event.<br/><br/>${missingList}`,
+      showCancelButton: true,
+      confirmButtonText: "Lengkapi Profil Sekarang",
+      cancelButtonText: "Nanti Saja",
+      confirmButtonColor: "#4f46e5",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        router.push("/mahasiswa/profil");
+      }
+    });
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (data?.is_profile_complete === false) {
+      showIncompleteProfileAlert();
+      return;
+    }
+
     for (let i = 0; i < participants.length; i++) {
         const p = participants[i];
         if (!p.nama_peserta || !p.email_peserta || !p.telepon_peserta || !p.jenis_kelamin) {
@@ -87,7 +114,11 @@ export default function DetailEventPage() {
           });
       }
     } catch (err: any) {
-      Swal.fire("Gagal", err.response?.data?.message || "Gagal mendaftar", "error");
+      if (err.response?.data?.code === "PROFILE_INCOMPLETE") {
+        showIncompleteProfileAlert();
+      } else {
+        Swal.fire("Gagal", err.response?.data?.message || "Gagal mendaftar", "error");
+      }
     } finally { setSubmitting(false); }
   };
 
@@ -122,6 +153,7 @@ export default function DetailEventPage() {
   const event = data.event;
   const isFree = event?.tipe_event === "gratis" || event?.harga <= 0;
   const isRegistered = data?.is_registered;
+  const isProfileComplete = data?.is_profile_complete !== false;
 
   return (
     <MahasiswaLayout>
@@ -229,6 +261,27 @@ export default function DetailEventPage() {
                 {/* Tab Content: Form */}
                 {activeTab === "form" && (
                   <div className="p-6 md:p-8">
+                    {!isProfileComplete && (
+                      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                          <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-sm font-bold text-amber-900">Profil Mahasiswa Belum Lengkap</p>
+                            <p className="text-xs text-amber-800/90 mt-1 leading-relaxed">
+                              Anda belum dapat mendaftar event sebelum melengkapi profil. Data yang belum diisi:{" "}
+                              <span className="font-bold">{data?.missing_fields?.join(", ")}</span>.
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          href="/mahasiswa/profil"
+                          className="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors text-center shadow-sm"
+                        >
+                          Lengkapi Profil
+                        </Link>
+                      </div>
+                    )}
+
                     {isRegistered && (
                       <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-6 flex items-start gap-3">
                         <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -330,10 +383,10 @@ export default function DetailEventPage() {
                           </p>
                           <p className="text-xs text-slate-300 mt-1">{participants.length} Peserta Terpilih</p>
                         </div>
-                        <button type="submit" disabled={submitting}
-                          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-900 font-extrabold py-3.5 px-8 rounded-xl shadow-lg transition-all flex items-center gap-2 disabled:opacity-50">
+                        <button type="submit" disabled={submitting || !isProfileComplete}
+                          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-900 font-extrabold py-3.5 px-8 rounded-xl shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                           {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Ticket className="w-5 h-5" />}
-                          {submitting ? "Memproses..." : "Bayar Sekarang"}
+                          {submitting ? "Memproses..." : !isProfileComplete ? "Lengkapi Profil Dulu" : isFree ? "Daftar Sekarang" : "Bayar Sekarang"}
                         </button>
                       </div>
                     </form>
@@ -371,10 +424,23 @@ export default function DetailEventPage() {
                   </div>
 
                   <div className="space-y-3 mt-8">
-                    <button onClick={() => setActiveTab("form")}
-                      className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-3.5 rounded-xl transition-all shadow-md">
-                      Daftar / Beli Tiket
-                    </button>
+                    {!isProfileComplete ? (
+                      <>
+                        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 leading-relaxed">
+                          <span className="font-bold block mb-1">Profil Belum Lengkap</span>
+                          Lengkapi data profil Anda ({data?.missing_fields?.join(", ")}) untuk bisa mendaftar event.
+                        </div>
+                        <Link href="/mahasiswa/profil"
+                          className="block w-full text-center bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-xl transition-all shadow-md">
+                          Lengkapi Profil Sekarang
+                        </Link>
+                      </>
+                    ) : (
+                      <button onClick={() => setActiveTab("form")}
+                        className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-3.5 rounded-xl transition-all shadow-md">
+                        Daftar / Beli Tiket
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -3,18 +3,22 @@ import { getBackendBaseUrl } from "@/lib/axios";
 
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import api from "../lib/axios";
 import Link from "next/link";
 import {
   Calendar, MapPin, Ticket, Award, Monitor,
-  CheckCircle, ArrowRight, Clock, Globe, ShieldCheck, Zap
+  CheckCircle, ArrowRight, Clock, Globe, ShieldCheck, Zap,
+  GraduationCap, Users, X
 } from "lucide-react";
 import React from "react";
 
 export default function Home() {
+  const router = useRouter();
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<any>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -308,9 +312,13 @@ export default function Home() {
                         {workshop.deskripsi}
                       </p>
 
-                      <Link href={`/login`} className="block w-full text-center bg-[#ffce31]/10 text-[#163a4c] hover:bg-[#ffce31] hover:text-[#163a4c] font-bold py-3 px-4 rounded-xl transition-colors duration-300 mt-auto">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEvent(workshop)}
+                        className="block w-full text-center bg-[#ffce31]/10 text-[#163a4c] hover:bg-[#ffce31] hover:text-[#163a4c] font-bold py-3 px-4 rounded-xl transition-colors duration-300 mt-auto cursor-pointer"
+                      >
                         Daftar Sekarang
-                      </Link>
+                      </button>
                     </div>
                   </article>
                 );
@@ -407,6 +415,85 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {/* Modal Konfirmasi Mahasiswa / Non-Mahasiswa */}
+      {selectedEvent && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+          onClick={() => setSelectedEvent(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedEvent(null)}
+              className="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors cursor-pointer"
+              aria-label="Tutup"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center mb-6">
+              <div className="w-14 h-14 bg-[#163a4c]/10 text-[#163a4c] rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Ticket className="w-7 h-7" />
+              </div>
+              <h3 className="text-2xl font-extrabold text-slate-900 mb-2">
+                Apakah Anda Mahasiswa?
+              </h3>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                Pilih status Anda untuk mendaftar ke event{" "}
+                <span className="font-bold text-slate-800">{selectedEvent.judul}</span>.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = selectedEvent.id;
+                  setSelectedEvent(null);
+                  router.push(`/register?redirect=/mahasiswa/katalog/${id}`);
+                }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-[#163a4c]/15 hover:border-[#163a4c] hover:bg-[#163a4c]/5 transition-all text-left group cursor-pointer"
+              >
+                <div className="w-12 h-12 rounded-xl bg-[#163a4c] text-[#ffce31] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <GraduationCap className="w-6 h-6" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-slate-900 text-base">Ya, Saya Mahasiswa</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Daftar / masuk cepat menggunakan akun Google
+                  </p>
+                </div>
+                <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-[#163a4c] group-hover:translate-x-1 transition-all" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const id = selectedEvent.id;
+                  setSelectedEvent(null);
+                  router.push(`/daftar-umum/${id}`);
+                }}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-amber-200/80 hover:border-[#ffce31] hover:bg-[#ffce31]/10 transition-all text-left group cursor-pointer"
+              >
+                <div className="w-12 h-12 rounded-xl bg-[#ffce31] text-[#163a4c] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Users className="w-6 h-6" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-slate-900 text-base">Bukan Mahasiswa (Umum)</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Isi biodata langsung, E-Ticket dikirim via email
+                  </p>
+                </div>
+                <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-[#163a4c] group-hover:translate-x-1 transition-all" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
