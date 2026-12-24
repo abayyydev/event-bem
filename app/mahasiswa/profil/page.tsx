@@ -44,7 +44,11 @@ export default function ProfilPage() {
           konfirmasi_password: ""
         });
         if (res.data.foto_mahasiswa) {
-          setFotoPreview(`${getBackendBaseUrl()}/uploads/${res.data.foto_mahasiswa}`);
+          setFotoPreview(
+            res.data.foto_mahasiswa.startsWith("http")
+              ? res.data.foto_mahasiswa
+              : `${getBackendBaseUrl()}/uploads/${res.data.foto_mahasiswa}`
+          );
         }
       } catch (err) { console.error(err); }
       finally { setLoading(false); }
@@ -84,17 +88,17 @@ export default function ProfilPage() {
       if (fotoFile) fd.append("foto_mahasiswa", fotoFile);
 
       const token = localStorage.getItem("token");
-      const response = await fetch(`${getBackendBaseUrl()}/api/mahasiswa/profil`, {
+      const response = await fetch(`${getBackendBaseUrl()}/mahasiswa/profil`, {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${token}`
         },
         body: fd
       });
-      
+
       const resData = await response.json();
       if (!response.ok) throw new Error(resData.message || "Gagal memperbarui profil");
-      
+
       const newFoto = resData.foto_mahasiswa;
       // Update profile state
       setProfile((prev: any) => ({ ...prev, nim: form.nim, nama_lengkap: form.nama_lengkap, foto_mahasiswa: newFoto }));
@@ -114,7 +118,7 @@ export default function ProfilPage() {
         window.location.reload();
       }, 1500);
     } catch (err: any) {
-      Swal.fire("Gagal", err.response?.data?.message || "Gagal memperbarui profil", "error");
+      Swal.fire("Gagal", err.response?.data?.message || err.message || "Gagal memperbarui profil", "error");
     } finally { setSaving(false); }
   };
 
@@ -131,7 +135,7 @@ export default function ProfilPage() {
             <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-6 text-center relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-indigo-800 to-indigo-600" />
               <div className="relative z-10 mt-8">
-                <div 
+                <div
                   onClick={() => fileInputRef.current?.click()}
                   className="w-32 h-32 mx-auto bg-white p-1 rounded-full shadow-md group relative cursor-pointer hover:ring-4 hover:ring-indigo-100 transition-all duration-300"
                   title="Klik untuk mengubah foto profil"
@@ -237,10 +241,10 @@ export default function ProfilPage() {
                     <Key className="w-4 h-4 text-amber-500 mr-2" /> Ganti Password
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <input type="password" placeholder="Password Baru" value={form.password_baru}
+                    <input type="password" autoComplete="new-password" placeholder="Password Baru" value={form.password_baru}
                       onChange={(e) => setForm({ ...form, password_baru: e.target.value })}
                       className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm text-black" />
-                    <input type="password" placeholder="Ulangi Password" value={form.konfirmasi_password}
+                    <input type="password" autoComplete="new-password" placeholder="Ulangi Password" value={form.konfirmasi_password}
                       onChange={(e) => setForm({ ...form, konfirmasi_password: e.target.value })}
                       className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm text-black" />
                   </div>
